@@ -1,0 +1,41 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    # Pinned: ubuntu-latest moved to 26.04, which has no Python 3.9 builds, and 3.9 is
+    # still the stock python3 on macOS.
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      # Offline by design: the tests use made-up data, so no token and no network.
+      - name: Tests
+        run: python -m unittest -v test_xfetch
+
+      - name: Script runs and stops cleanly without a token
+        run: |
+          python xfetch.py --version
+          set +e
+          python xfetch.py --token-file /nonexistent https://x.com/u/status/1
+          code=$?
+          set -e
+          test "$code" -eq 1
+
+      - name: Style
+        run: |
+          pip install pycodestyle
+          python -m pycodestyle --max-line-length=100 xfetch.py test_xfetch.py
