@@ -283,5 +283,44 @@ class NetworkErrorTest(unittest.TestCase):
         self.assertIn("network error", str(e.exception))
 
 
+class CaptureTest(unittest.TestCase):
+    """capture() with the API replaced: labels and counts must match what was saved."""
+
+    def _capture(self, root, thread, search):
+        with mock.patch.object(x, "fetch_tweet", lambda i, t: (root, {})), \
+                mock.patch.object(x, "fetch_thread", lambda c, u, t: (thread, search, False)):
+            return x.capture("https://x.com/u/status/" + root["id"], "made-up")
+
+    def test_invisible_characters_counted_once(self):
+        root = {"id": "1000000000000000002", "text": "a\u200bb\u200bc", "created_at": None}
+        meta, body, _, _ = self._capture(root, [], "all")
+        self.assertEqual(body, "abc")
+        self.assertEqual(meta["topic"], "abc")
+        self.assertEqual(meta["invisible_removed"], 2)
+
+    def _post(self, when, text):
+        ms = int((when - datetime.datetime(1970, 1, 1)).total_seconds() * 1000)
+        return {"id": str((ms - x.TWITTER_EPOCH_MS) << 22), "text": text,
+                "created_at": when.strftime("%Y-%m-%dT%H:%M:%S.000Z")}
+
+    def test_recent_part_of_an_old_thread_is_not_called_complete(self):
+        now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None, microsecond=0)
+        start = self._post(now - datetime.timedelta(days=30), "start")
+        one = dict(self._post(now - datetime.timedelta(days=1), "one"),
+                   conversation_id=start["id"])
+        two = self._post(now - datetime.timedelta(hours=5), "two")
+        meta = self._capture(one, [one, two], "recent")[0]
+        self.assertEqual(meta["thread"], "unresolved (older than 7 days)")
+        meta = self._capture(one, [start, one, two], "all")[0]
+        self.assertEqual(meta["thread"], "3 posts")
+
+
+class SlugTest(unittest.TestCase):
+    def test_very_long_word_still_makes_a_valid_file_name(self):
+        self.assertLessEqual(len(x.make_slug("l" * 400 + " two", "1")), 60)
+        self.assertEqual(x.make_slug("One two, three four five six", "1"),
+                         "one-two-three-four-five")
+
+
 if __name__ == "__main__":
     unittest.main()

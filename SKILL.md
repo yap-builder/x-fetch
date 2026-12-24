@@ -5,7 +5,7 @@ description: "Use when the user shares an X (Twitter) post link and wants its ex
 
 # x-fetch
 
-Get the verbatim text of an X post, or of its whole thread by the same author, with `xfetch.py` in this folder. It needs the user's X API Bearer token in `X_BEARER_TOKEN` or `~/.x_token`. See INSTALL.md if it is missing.
+Get the verbatim text of an X post, or of its whole thread by the same author, with `xfetch.py` in this folder. It needs the user's X API Bearer token in `X_BEARER_TOKEN` or `~/.x_token`. If it is missing, follow https://github.com/yap-builder/x-fetch/blob/main/INSTALL.md, step 3.
 
 ## When to use
 

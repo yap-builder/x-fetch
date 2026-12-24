@@ -65,13 +65,16 @@ def tweet_body(tweet):
     return text
 
 
+SLUG_MAX = 60  # file systems refuse names over 255 bytes
+
+
 def make_slug(body, post_id):
     s = re.sub(r"https?://\S+", " ", body).lower()
     s = re.sub(r"[^a-z0-9]+", " ", s)
     words = s.split()
     if not words:
         return post_id
-    return "-".join(words[:5])
+    return "-".join(words[:5])[:SLUG_MAX].strip("-")
 
 
 def topic_from(tweet):
@@ -106,28 +109,28 @@ def id_time(post_id):
     return datetime.datetime(1970, 1, 1) + datetime.timedelta(milliseconds=ms)
 
 
-def thread_status(count, search, created_at, now, truncated=False):
+def thread_status(count, search, started_at, now, truncated=False):
     """Label for the `thread:` field.
 
     count: posts captured. search: "all" (full archive), "recent" (last 7
-    days only) or None (no thread search worked). created_at: the post's ISO
-    time from the API. now: current UTC datetime. truncated: stopped at the cap.
+    days only) or None (no thread search worked). started_at: ISO time the
+    conversation started. now: current UTC datetime. truncated: stopped at the cap.
     """
     if search is None:
         return "unresolved"
     if truncated:
         return "%d+ posts (stopped at %d)" % (count, MAX_THREAD_POSTS)
-    if count > 1:
-        return "%d posts" % count
+    found = "%d posts" % count if count > 1 else "single"
     if search == "all":
-        return "single"
+        return found
     try:
-        posted = datetime.datetime.strptime(created_at[:19], "%Y-%m-%dT%H:%M:%S")
+        started = datetime.datetime.strptime(started_at[:19], "%Y-%m-%dT%H:%M:%S")
     except (TypeError, ValueError):
-        return "single"
-    if now - posted > datetime.timedelta(days=SEARCH_WINDOW_DAYS):
+        return found
+    if now - started > datetime.timedelta(days=SEARCH_WINDOW_DAYS):
+        # Recent search cannot see the start of the thread, whatever it did find.
         return "unresolved (older than %d days)" % SEARCH_WINDOW_DAYS
-    return "single"
+    return found
 
 
 def code_blocks_of(tweet):
@@ -325,11 +328,13 @@ def capture(url, token):
         tweets = [root] + thread_tweets  # root first; thread_text dedups by id
     count, body = thread_text(tweets)
     now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
-    thread = thread_status(count, search, root.get("created_at"), now, truncated)
+    started_at = id_time(conv).isoformat() if conv else root.get("created_at")
+    thread = thread_status(count, search, started_at, now, truncated)
 
     body, removed = strip_invisible(body)
     topic, n = strip_invisible(topic_from(root))
-    removed += n
+    if (root.get("article") or {}).get("title"):  # else the topic is the body's first words
+        removed += n
     # code blocks gathered from every tweet that carries an X-native article
     code = []
     for t in ordered_tweets(tweets):

@@ -155,7 +155,7 @@ Whether the quoted post and author details in the response count as extra resour
 
 ## Limits
 
-- **Old threads need full-archive search.** x-fetch first tries X's full-archive search, which goes back to 2006 and, per the [X docs](https://docs.x.com/x-api/posts/search/introduction), is "Available to pay-per-use and Enterprise customers". If your access refuses it, x-fetch uses recent search, which covers "Posts from the last 7 days". Then an older post is saved alone and marked `thread: unresolved (older than 7 days)`, because x-fetch cannot tell whether a thread exists. It never makes thread content up.
+- **Old threads need full-archive search.** x-fetch first tries X's full-archive search, which goes back to 2006 and, per the [X docs](https://docs.x.com/x-api/posts/search/introduction), is "Available to pay-per-use and Enterprise customers". If your access refuses it, x-fetch uses recent search, which covers "Posts from the last 7 days". Then a post from an older thread is saved with whatever part of it falls in the last 7 days and marked `thread: unresolved (older than 7 days)`, because x-fetch cannot see the rest. It never makes thread content up.
 - Up to 500 posts per thread. A longer thread is cut there and marked `500+ posts (stopped at 500)`.
 - Only posts by the same author count as the thread. Other people's replies are left out. The author's own replies to other people in the same conversation are included, because X's search returns them together with the thread.
 - Deleted, private or protected posts stop with an error.
@@ -181,11 +181,13 @@ Whether the quoted post and author details in the response count as extra resour
 | `X API HTTP 429 ... rate-limit-reset=...` | Wait until the reset time (a Unix timestamp) and run again |
 | `... has no data (deleted, private, or wrong id)` | The post is gone or not public |
 | `thread: unresolved` in the note | No thread search worked (access or rate limit). The post itself was saved |
-| `thread: unresolved (older than 7 days)` | Your access allows only recent search. The post itself was saved |
+| `thread: unresolved (older than 7 days)` | Your access allows only recent search, and the thread started earlier. The post was saved, with any part of the thread from the last 7 days |
 
 ## Run the tests
 
 ```bash
+git clone https://github.com/yap-builder/x-fetch.git
+cd x-fetch
 python3 -m unittest -v test_xfetch
 ```
 
