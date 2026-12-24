@@ -269,6 +269,18 @@ class SaveTest(unittest.TestCase):
         self.assertIn("/no/such/folder", str(e.exception))
         self.assertEqual(self.reads, 0)
 
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root can write anywhere")
+    def test_read_only_folder_stops_before_the_paid_read(self):
+        with tempfile.TemporaryDirectory() as folder:
+            os.chmod(folder, 0o500)
+            try:
+                with self.assertRaises(SystemExit) as e:
+                    self._main(["--out-dir", folder])
+            finally:
+                os.chmod(folder, 0o700)
+        self.assertIn(folder, str(e.exception))
+        self.assertEqual(self.reads, 0)
+
     def test_topic_is_quoted_so_front_matter_stays_valid(self):
         note = x.build_note({"date": "d", "source": "s", "author": "a", "thread": "single",
                              "topic": 'How to: say "hi"', "invisible_removed": 0}, "body", [])

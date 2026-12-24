@@ -167,7 +167,7 @@ Whether the quoted post and author details in the response count as extra resour
 | Code | Meaning |
 |---|---|
 | 0 | Done |
-| 1 | Stopped with a one-line message: no token, bad link, missing `--out-dir` folder, X API error (401, 403, 429 and others), deleted or private post, network error |
+| 1 | Stopped with a one-line message: no token, bad link, missing or read-only `--out-dir` folder, X API error (401, 403, 429 and others), deleted or private post, network error |
 | 2 | Wrong arguments (`--help` shows the right ones) |
 
 ## If something goes wrong

@@ -398,8 +398,11 @@ def main(argv):
         extract_post_id(args.url)
     except ValueError as e:
         raise SystemExit(str(e))
-    if not args.stdout and not os.path.isdir(args.out_dir):  # before the paid read
-        raise SystemExit("--out-dir is not a folder: %s (create it first)" % args.out_dir)
+    if not args.stdout:  # before the paid read
+        if not os.path.isdir(args.out_dir):
+            raise SystemExit("--out-dir is not a folder: %s (create it first)" % args.out_dir)
+        if not os.access(args.out_dir, os.W_OK):
+            raise SystemExit("--out-dir is not writable: %s" % args.out_dir)
     token = load_token(args.token_file, os.environ)
 
     meta, body, code, links = capture(args.url, token)
