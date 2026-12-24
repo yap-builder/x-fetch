@@ -16,7 +16,7 @@ The note it writes (example data, shortened):
 date: 2030-01-19
 source: https://x.com/example_user/status/1000000000000000002
 author: example_user
-topic: How we cut our build time in half. A thread on what actually worked
+topic: "How we cut our build time in half. A thread on what actually worked"
 thread: 4 posts
 invisible_removed: 0
 status: unprocessed
@@ -115,13 +115,15 @@ To update, download `xfetch.py` again.
 ## Usage
 
 ```bash
-python3 xfetch.py <post link>                 # writes a note in the current folder
-python3 xfetch.py <post link> --out-dir notes # writes it in ./notes
-python3 xfetch.py <post link> --stdout        # prints the note instead
+python3 xfetch.py <post link>
+python3 xfetch.py <post link> --out-dir notes
+python3 xfetch.py <post link> --stdout
 python3 xfetch.py <post link> --token-file path/to/token
 ```
 
-The file is named `DATE-AUTHOR-first-words.md`. After writing it, x-fetch prints one line: the path, the thread size and the number of characters.
+The first writes a note in the current folder, the second in `./notes` (the folder must already exist), the third prints the note instead.
+
+The file is named `DATE-AUTHOR-first-words.md`. Nothing is overwritten: if that name is taken, for example because you saved the same post before, the new note gets `-2` at the end. After writing it, x-fetch prints one line: the path, the thread size and the number of characters.
 
 Front matter fields:
 
@@ -130,7 +132,7 @@ Front matter fields:
 | `date` | When the post was published |
 | `source` | The link you gave |
 | `author` | The author's handle |
-| `topic` | The article title, or the first 12 words |
+| `topic` | The article title, or the first 12 words, in quotes |
 | `thread` | `single`, `N posts`, `500+ posts (stopped at 500)`, `unresolved` (no thread search worked) or `unresolved (older than 7 days)` (only the last 7 days could be searched) |
 | `invisible_removed` | How many invisible characters were removed |
 | `status` | Always `unprocessed`, for read-later workflows |
@@ -153,7 +155,7 @@ Whether the quoted post and author details in the response count as extra resour
 
 - **Old threads need full-archive search.** x-fetch first tries X's full-archive search, which goes back to 2006 and, per the [X docs](https://docs.x.com/x-api/posts/search/introduction), is "Available to pay-per-use and Enterprise customers". If your access refuses it, x-fetch uses recent search, which covers "Posts from the last 7 days". Then an older post is saved alone and marked `thread: unresolved (older than 7 days)`, because x-fetch cannot tell whether a thread exists. It never makes thread content up.
 - Up to 500 posts per thread. A longer thread is cut there and marked `500+ posts (stopped at 500)`.
-- Only posts by the same author count as the thread. Other people's replies are left out.
+- Only posts by the same author count as the thread. Other people's replies are left out. The author's own replies to other people in the same conversation are included, because X's search returns them together with the thread.
 - Deleted, private or protected posts stop with an error.
 - Media is listed, not downloaded.
 - On a rate limit (HTTP 429), x-fetch stops and prints the reset time. It never retries on its own.
@@ -163,7 +165,7 @@ Whether the quoted post and author details in the response count as extra resour
 | Code | Meaning |
 |---|---|
 | 0 | Done |
-| 1 | Stopped with a one-line message: no token, bad link, X API error (401, 403, 429 and others), deleted or private post, network error |
+| 1 | Stopped with a one-line message: no token, bad link, missing `--out-dir` folder, X API error (401, 403, 429 and others), deleted or private post, network error |
 | 2 | Wrong arguments (`--help` shows the right ones) |
 
 ## If something goes wrong

@@ -19,7 +19,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 API = "https://api.x.com/2"
 SEARCH_FIELDS = ("created_at,author_id,entities,article,note_tweet,conversation_id,"
@@ -200,7 +200,7 @@ def build_note(meta, body, code_blocks, links=None):
         "---\n\n"
         "## My comment\n\n\n"
         "## Full article\n"
-    ) % meta
+    ) % dict(meta, topic=json.dumps(meta["topic"], ensure_ascii=False))
     out += body
     if links:
         out += "\n\n## Links in post\n" + "\n".join(links) + "\n"
@@ -209,6 +209,21 @@ def build_note(meta, body, code_blocks, links=None):
         for cb in code_blocks:
             out += "```%s\n%s\n```\n" % (cb.get("language", ""), cb.get("code", ""))
     return out
+
+
+def write_new(folder, name, text):
+    """Write text into a new file in folder; return its path. Never overwrites: an
+    earlier note may hold the user's own comment, so a taken name gets -2, -3, ..."""
+    stem = name[:-len(".md")]
+    n = 1
+    while True:
+        path = os.path.join(folder, name if n == 1 else "%s-%d.md" % (stem, n))
+        try:
+            with open(path, "x", encoding="utf-8") as f:
+                f.write(text)
+            return path
+        except FileExistsError:
+            n += 1
 
 
 # ---------- network layer (verified by real fetches) ----------
@@ -231,8 +246,8 @@ def api_get(path, params, token):
             "X API HTTP %s on /%s%s. Stopping (no retry)."
             % (e.code, path, (" rate-limit-reset=%s" % reset) if e.code == 429 else "")
         )
-    except urllib.error.URLError as e:
-        raise SystemExit("network error reaching X API: %s" % e.reason)
+    except OSError as e:  # URLError, or a timeout while reading the answer
+        raise SystemExit("network error reaching X API: %s" % getattr(e, "reason", e))
 
 
 def fetch_tweet(post_id, token):
@@ -370,7 +385,7 @@ def main(argv):
                     help="file with your X API Bearer token (default: %(default)s); "
                          "X_BEARER_TOKEN overrides it")
     ap.add_argument("--out-dir", default=".",
-                    help="folder for the note file (default: current folder)")
+                    help="folder for the note file, must exist (default: current folder)")
     ap.add_argument("--version", action="version", version="x-fetch " + __version__)
     args = ap.parse_args(argv)
 
@@ -378,6 +393,8 @@ def main(argv):
         extract_post_id(args.url)
     except ValueError as e:
         raise SystemExit(str(e))
+    if not args.stdout and not os.path.isdir(args.out_dir):  # before the paid read
+        raise SystemExit("--out-dir is not a folder: %s (create it first)" % args.out_dir)
     token = load_token(args.token_file, os.environ)
 
     meta, body, code, links = capture(args.url, token)
@@ -390,9 +407,7 @@ def main(argv):
     post_id = extract_post_id(args.url)
     slug = make_slug(body, post_id)
     fname = "%s-%s-%s.md" % (meta["date"], meta["author"], slug)
-    path = os.path.join(args.out_dir, fname)
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(note)
+    path = write_new(args.out_dir, fname, note)
     print("%s | %s | %d chars" % (path, meta["thread"], len(body)))
     return 0
 

@@ -18,7 +18,7 @@ curl -LO https://raw.githubusercontent.com/yap-builder/x-fetch/main/xfetch.py
 python3 xfetch.py --version
 ```
 
-Expected: `x-fetch 1.0.0` (or newer).
+Expected: `x-fetch 1.0.1` (or newer).
 
 ## 3. Store the token
 
@@ -55,7 +55,7 @@ python3 -m unittest -v test_xfetch
 
 ## 5. Use
 
-- Save to a file: `python3 ~/x-fetch/xfetch.py "<link>" --out-dir <folder>`. It prints one line: path, thread size, characters.
+- Save to a file: `python3 ~/x-fetch/xfetch.py "<link>" --out-dir <folder>`. The folder must exist. It prints one line: path, thread size, characters.
 - Read it yourself: add `--stdout`.
 - Report the result to the user as is. Do not summarize the post unless they ask.
 

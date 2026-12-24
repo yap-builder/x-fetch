@@ -2,10 +2,14 @@
 
 All fixtures are made up. Their shape follows what the X API v2 returns.
 """
+import contextlib
 import datetime
+import io
 import os
+import socket
 import tempfile
 import unittest
+from unittest import mock
 
 import xfetch as x
 
@@ -225,6 +229,58 @@ class InputTest(unittest.TestCase):
         with self.assertRaises(SystemExit) as cm:
             x.load_token("/nonexistent/x_token", {})
         self.assertIn("X_BEARER_TOKEN", str(cm.exception))
+
+
+class SaveTest(unittest.TestCase):
+    """main() with the network replaced: what happens to files on disk."""
+
+    URL = "https://x.com/u/status/1"
+
+    def _main(self, args, topic="t"):
+        meta = {"date": "2030-01-19", "source": self.URL, "author": "u", "topic": topic,
+                "thread": "single", "invisible_removed": 0}
+        self.reads = 0
+
+        def capture(url, token):
+            self.reads += 1
+            return meta, "one two three", [], []
+        with mock.patch.object(x, "capture", capture), \
+                mock.patch.dict(os.environ, {"X_BEARER_TOKEN": "made-up"}), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            x.main([self.URL] + args)
+        return out.getvalue()
+
+    def test_second_save_keeps_the_first_note(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self._main(["--out-dir", folder])
+            first = os.path.join(folder, "2030-01-19-u-one-two-three.md")
+            with open(first, "a", encoding="utf-8") as f:
+                f.write("my own comment")
+            printed = self._main(["--out-dir", folder])
+            with open(first, encoding="utf-8") as f:
+                self.assertIn("my own comment", f.read())
+            self.assertEqual(sorted(os.listdir(folder)), [
+                "2030-01-19-u-one-two-three-2.md", "2030-01-19-u-one-two-three.md"])
+            self.assertIn("-2.md | single", printed)
+
+    def test_missing_folder_stops_before_the_paid_read(self):
+        with self.assertRaises(SystemExit) as e:
+            self._main(["--out-dir", "/no/such/folder"])
+        self.assertIn("/no/such/folder", str(e.exception))
+        self.assertEqual(self.reads, 0)
+
+    def test_topic_is_quoted_so_front_matter_stays_valid(self):
+        note = x.build_note({"date": "d", "source": "s", "author": "a", "thread": "single",
+                             "topic": 'How to: say "hi"', "invisible_removed": 0}, "body", [])
+        self.assertIn('\ntopic: "How to: say \\"hi\\""\n', note)
+
+
+class NetworkErrorTest(unittest.TestCase):
+    def test_timeout_while_reading_is_one_line(self):
+        with mock.patch("urllib.request.urlopen", side_effect=socket.timeout("timed out")):
+            with self.assertRaises(SystemExit) as e:
+                x.api_get("tweets/1", {}, "made-up")
+        self.assertIn("network error", str(e.exception))
 
 
 if __name__ == "__main__":
