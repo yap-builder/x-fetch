@@ -3,7 +3,7 @@
 **Save an X post, or a whole thread by the same author, as verbatim text for you or your AI agent. One Python file, the official X API, no AI inside.**
 
 ```
-$ python3 xfetch.py https://x.com/example_user/status/1000000000000000002
+$ python3 xfetch.py "https://x.com/example_user/status/1000000000000000002"
 ./2030-01-19-example_user-how-we-cut-our-build.md | 4 posts | 2381 chars
 ```
 
@@ -107,7 +107,7 @@ Python 3.9 or newer. Tested on macOS and Linux. Windows: not checked.
 
    ```bash
    python3 xfetch.py --version
-   python3 xfetch.py --stdout https://x.com/<any user>/status/<any id>
+   python3 xfetch.py --stdout "https://x.com/<any user>/status/<any id>"
    ```
 
 To update, download `xfetch.py` again.
@@ -115,11 +115,13 @@ To update, download `xfetch.py` again.
 ## Usage
 
 ```bash
-python3 xfetch.py <post link>
-python3 xfetch.py <post link> --out-dir notes
-python3 xfetch.py <post link> --stdout
-python3 xfetch.py <post link> --token-file path/to/token
+python3 xfetch.py "<post link>"
+python3 xfetch.py "<post link>" --out-dir notes
+python3 xfetch.py "<post link>" --stdout
+python3 xfetch.py "<post link>" --token-file path/to/token
 ```
+
+Keep the quotes: links copied from the X app often end in `?s=20`, and zsh, the default shell on macOS, stops at an unquoted `?`.
 
 The first writes a note in the current folder, the second in `./notes` (the folder must already exist), the third prints the note instead.
 
@@ -172,6 +174,7 @@ Whether the quoted post and author details in the response count as extra resour
 
 | Message | What to do |
 |---|---|
+| `zsh: no matches found: https://...` | The link has a `?` in it. Put it in quotes |
 | `no token: set X_BEARER_TOKEN or put ...` | Store your token as in Install, step 3 |
 | `X API HTTP 401` | The token is wrong or revoked. Copy it again from the X developer console |
 | `X API HTTP 403` | Your X API access does not allow this request. Check your app's access in the console |
